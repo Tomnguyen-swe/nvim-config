@@ -21,6 +21,9 @@ vim.opt.rtp:prepend(lazypath)
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
+-- Use the colorscheme's RGB palette instead of the terminal's ANSI colors.
+vim.opt.termguicolors = true
+
 -- Absolute line number on current line, relative for others
 vim.opt.number = true        -- show absolute line number on the current line
 vim.opt.relativenumber = true -- show relative numbers on other lines
