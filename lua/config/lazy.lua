@@ -38,12 +38,31 @@ vim.keymap.set("n", "<C-g>", function()
   require("telescope.builtin").git_files()
 end, { desc = "Find git files" })
 
---for claude code 
--- Enable auto-reading files when changed outside Neovim
+-- Reload files changed by Codex or another external process.  `autoread` only
+-- permits a reload; `checktime` is what asks Neovim to look for one.
 vim.opt.autoread = true
+vim.opt.updatetime = 1000
 
--- Trigger checktime when entering buffer or gaining focus
-vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter" }, {
+-- Idle events do not repeat while Neovim sits untouched. Poll as well so
+-- external edits appear even when focus never leaves the editor.
+local reload_timer = (vim.uv or vim.loop).new_timer()
+reload_timer:start(1000, 1000, vim.schedule_wrap(function()
+  local mode = vim.api.nvim_get_mode()
+  if not mode.blocking and mode.mode == "n" and vim.fn.getcmdwintype() == "" then
+    vim.cmd("checktime")
+  end
+end))
+vim.api.nvim_create_autocmd("VimLeavePre", {
+  once = true,
+  callback = function()
+    reload_timer:stop()
+    reload_timer:close()
+  end,
+})
+
+-- Check when returning to Neovim and while it is idle, so an edit made from a
+-- terminal split is picked up without closing and reopening the buffer.
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "TermLeave" }, {
   pattern = "*",
   callback = function()
     vim.cmd("checktime")
@@ -68,4 +87,3 @@ require("lazy").setup({
   -- automatically check for plugin updates
   checker = { enabled = true },
 })
-
